@@ -1,0 +1,67 @@
+{
+  "scheme": "CrowdSurf",
+  "variant": "hybrid",
+  "parameters_echo": {
+    "database": {
+      "num_records": 16384,
+      "record_bytes": 256
+    },
+    "crypto": {
+      "lattice_dimension": 2048
+    },
+    "benchmark": {
+      "mode": "single",
+      "batch_size": 1
+    }
+  },
+  "phases": {
+    "setup": {
+      "mean_ms": 70.0,
+      "note": "Server preprocessing: hint generation (RLWE ComputeHint). Measured once (benchtime=1x)."
+    },
+    "client_offline_download": {
+      "mean_ms": null,
+      "note": "Not timed by the benches binary (one-time hint download; no local compute in this path). Size is reported under communication.offline_download_bytes."
+    },
+    "query_generation": {
+      "mean_ms": 0.2512,
+      "note": "Client query generation (client.Query), mean over internal iters."
+    },
+    "server_answer": {
+      "mean_ms": 0.31132406904561866,
+      "std_dev_ms": 0.17552943279079158,
+      "all_trials_ms": [
+        0.6237786513165482,
+        0.25500385116714236,
+        0.2442506767203351,
+        0.22277808975591007,
+        0.21080907626815754
+      ],
+      "num_trials": 5,
+      "note": "server.Answer latency for a single query (batch k=1), derived as DB_GB/throughput_GBps; 5 wrapper-level trials, each benchtime=1x."
+    },
+    "client_extract": {
+      "mean_ms": null,
+      "note": "Not timed by the benches binary (no client.Recover latency benchmark is exposed by the CLI)."
+    }
+  },
+  "communication": {
+    "offline_download_bytes": 15187968,
+    "query_upload_bytes": null,
+    "response_bytes": null
+  },
+  "unmapped_parameters": {
+    "lattice_dimension": {
+      "value": 2048,
+      "note": "LWE secret dimension is compiled-in (crypto/constants.go secretDims[32]=2048); it is not a runtime flag, so it is not forwarded to the binary."
+    }
+  },
+  "notes": [
+    "Core single-record CrowdSurf LHE query (derived from Tiptoe/underhood; SimplePIR-style). variant=hybrid.",
+    "Dimensions derived from (num_records, record_bytes) via a port of batching.ApproxSquareDims: rows=9, cols=1821, plaintext modulus p=997 (p is auto-selected, not taken from config).",
+    "benchmark.mode='single' and batch_size=1 were read but NOT forwarded: this run is single-record (supports_batch=false).",
+    "server_answer latency is derived as DB_GB / throughput_GBps from the throughput bench (k=1). DB_GB is computed analytically (mirroring the binary's own dbSizeGB formula) rather than parsed from its 2-decimal print, so small DBs no longer read as zero.",
+    "communication.offline_download_bytes is the one-time hint download, computed as L*n*ceil(logq/8) = 1854*2048*4 (== client.StateSize()); it is not parsed from the binary.",
+    "Timings collected on Apple Silicon via Rosetta are for pipeline validation only; collect publication numbers on native x86-64."
+  ]
+}
