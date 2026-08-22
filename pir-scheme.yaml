@@ -1,0 +1,44 @@
+id: crowdsurf
+name: CrowdSurf
+category: Lattice-based
+image: crowdsurf-bench:latest
+platform: linux/amd64
+adapter: generic
+
+# Only params actually forwarded to the binary. num_records + record_bytes are
+# mapped to the DB matrix dimensions and plaintext modulus via a port of
+# batching.ApproxSquareDims. lattice_dimension is compiled-in (see fixed_params)
+# and batch_size is not honored (see supports_batch).
+honored_params: [num_records, record_bytes]
+supports_batch: false
+
+fixed_params:
+  lattice_dimension: 2048   # crypto/constants.go secretDims[log q=32]
+  log_q: 32                 # ciphertext modulus size (selects n and plaintext-modulus table)
+
+upstream:
+  repo: ryanleh/crowdsurf   # Go module path is github.com/ryanleh/secure-inference
+  ref: main
+  # Hard external dependency, fetched at build time if not present locally:
+  #   external/SEAL -> ryanleh/SEAL (SEAL 4.1 fork, required by crypto/rlwe cgo)
+  # Not needed for this benchmark: external/hintless_pir, external/cutlass.
+
+notes: >
+  Benchmarks the core single-record CrowdSurf LHE query (a SimplePIR-style
+  linearly-homomorphic PIR derived from Tiptoe/underhood). By default the
+  wrapper runs the "hybrid" variant (RLWE-preprocessed hint, the paper's
+  scheme); set env CROWDSURF_MODE=none for the plain-LWE baseline. Measured:
+  setup = server hint generation (-bench=preprocessing); query_generation =
+  client.Query (-bench=query); server_answer = single-query server.Answer,
+  derived as DB_GB/throughput from -bench=throughput with the ks sweep patched
+  to {1}. Not measured by the CLI (reported null with a note):
+  client_offline_download and client_extract. communication.offline_download_bytes
+  is the one-time hint download, computed analytically as L*n*ceil(logq/8);
+  query_upload/response bytes are left null (variant-dependent, not emitted by
+  the query/throughput benches). Dimensions are chosen ~square in Z_p elements;
+  record_bytes maps to bits-per-entry and num_records to rows*cols, with the
+  plaintext modulus auto-selected. lattice_dimension (n) is compiled-in at 2048
+  (log q=32) and is echoed under unmapped_parameters. mode/batch_size are read
+  but not forwarded (single-record). CrowdSurf's own kernels are AVX2
+  (x86-64-v3) with no AVX-512 requirement, so the image builds and runs under
+  Rosetta 2; collect publication numbers on native x86-64.

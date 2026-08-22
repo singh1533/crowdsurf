@@ -1,0 +1,45 @@
+# Keep the build context small and reproducible.
+# NOTE: wrapper.py is intentionally NOT ignored (it is copied into the image).
+#       pir-scheme.yaml is host-side platform metadata, not needed in the image.
+
+# --- platform / host-side files ---
+pir-scheme.yaml
+shared_volume/
+.git/
+.gitmodules
+.vscode/
+.idea/
+*.md
+LICENSE*
+
+# --- Rust/other build trees (defensive; not used by CrowdSurf's Go build) ---
+target/
+
+# --- build artifacts that must be regenerated inside the image --------------
+# (do NOT ignore external/ itself — local SEAL fixes, if any, must be copied in)
+external/SEAL/build/
+external/*/build/
+matrix/gpu/cuda/build/
+**/build/
+*.o
+*.a
+*.so
+*.dylib
+
+# --- Go / tooling caches ---
+vendor/
+
+# --- Python caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# --- benchmark data / result blobs (large, not needed to build) ------------
+kaggle-ads/
+ml-25m/
+netflix/
+wikitext/
+*.pkl
+config.json
+results.json
